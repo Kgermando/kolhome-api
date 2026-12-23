@@ -1,0 +1,6 @@
+.env
+/kolhome-api
+/tmp
+*.test
+*.out
+/medias
