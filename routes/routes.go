@@ -3,6 +3,7 @@ package routes
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -50,7 +51,8 @@ func Setup(cfg config.Config, db *pgxpool.Pool, s Services) (*gin.Engine, error)
 	r.GET("/medias/*cle", photos.Montrer)
 	r.HEAD("/medias/*cle", photos.Montrer)
 
-	memeOrigine, err := middleware.MemeOrigine(cfg.CORSOrigines)
+	// L'adresse du site est toujours acceptée : ses formulaires passent par le relais du site.
+	memeOrigine, err := middleware.MemeOrigine(slices.Concat(cfg.CORSOrigines, []string{cfg.SiteURL}))
 	if err != nil {
 		return nil, err
 	}
