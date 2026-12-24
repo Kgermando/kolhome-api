@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net"
 	"net/url"
-	"strings"
 
 	"github.com/kgermando/kolhome-api/models"
 	"github.com/kgermando/kolhome-api/services/stockage"
@@ -16,13 +15,18 @@ type Config struct {
 	Port         string
 	DatabaseURL  string
 	CORSOrigines []string
-	// SiteURL est l'adresse publique du site, sans barre finale.
+	// SiteURL est l'adresse publique du site, sans barre finale. SITE_URL peut en donner
+	// plusieurs, séparées par des virgules : la première est l'officielle, les autres
+	// sont ajoutées aux origines acceptées.
 	SiteURL   string
 	MediasDir string
 	// LanguesIndexees : mêmes langues que « relue: true » dans kolhome-web.
 	LanguesIndexees []models.Langue
 	// Demo crée et montre des annonces d'exemple. Interdit en production.
 	Demo bool
+	// TrustProxy : l'API est derrière le serveur du site (réseau privé de Railway) ;
+	// l'IP du visiteur est lue dans X-Real-IP, posé par ce serveur. Sans domaine public pour l'API.
+	TrustProxy bool
 	// Premier compte de l'équipe, créé une seule fois.
 	AdminNom, AdminTelephone, AdminMotDePasse string
 	// GoogleClientID active « Se connecter avec Google ». Public, ce n'est pas un secret.
@@ -38,10 +42,11 @@ func Charger() (Config, error) {
 		Env:             lire("APP_ENV", "development"),
 		Port:            lire("PORT", "8090"),
 		DatabaseURL:     lire("DATABASE_URL", ""),
-		CORSOrigines:    lireListe("CORS_ORIGINES"),
-		SiteURL:         strings.TrimRight(lire("SITE_URL", "http://localhost:4000"), "/"),
+		CORSOrigines:    lireAdresses("CORS_ORIGINES"),
+		SiteURL:         "http://localhost:4000",
 		MediasDir:       lire("MEDIAS_DIR", "./medias"),
 		Demo:            lire("DEMO", "false") == "true",
+		TrustProxy:      lire("TRUST_PROXY", "false") == "true",
 		AdminNom:        lire("ADMIN_NOM", "Équipe KolHome"),
 		AdminTelephone:  lire("ADMIN_TELEPHONE", ""),
 		AdminMotDePasse: lire("ADMIN_MOT_DE_PASSE", ""),
@@ -53,6 +58,10 @@ func Charger() (Config, error) {
 			CleID:    lire("B2_KEY_ID", ""),
 			Cle:      lire("B2_APPLICATION_KEY", ""),
 		},
+	}
+	if sites := lireAdresses("SITE_URL"); len(sites) > 0 {
+		cfg.SiteURL = sites[0]
+		cfg.CORSOrigines = append(cfg.CORSOrigines, sites[1:]...)
 	}
 	if cfg.Demo && cfg.Production() {
 		return Config{}, errors.New("DEMO=true est interdit en production")
@@ -72,17 +81,20 @@ func Charger() (Config, error) {
 	return cfg, nil
 }
 
+// construireDSN assemble la connexion à partir de DB_* ; les noms de Railway
+// (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE, PGSSLMODE) sont acceptés aussi.
+// Le mot de passe est encodé : aucun échappement à faire à la main.
 func construireDSN() (string, error) {
-	motDePasse := lire("DB_PASSWORD", "")
+	motDePasse := lirePremiere("", "DB_PASSWORD", "PGPASSWORD")
 	if motDePasse == "" {
-		return "", errors.New("DATABASE_URL ou DB_PASSWORD doit être défini")
+		return "", errors.New("DATABASE_URL, DB_PASSWORD ou PGPASSWORD doit être défini")
 	}
 	u := url.URL{
 		Scheme:   "postgres",
-		User:     url.UserPassword(lire("DB_USER", "kolhome"), motDePasse),
-		Host:     net.JoinHostPort(lire("DB_HOST", "localhost"), lire("DB_PORT", "5442")),
-		Path:     lire("DB_NAME", "kolhome"),
-		RawQuery: url.Values{"sslmode": {lire("DB_SSLMODE", "disable")}}.Encode(),
+		User:     url.UserPassword(lirePremiere("kolhome", "DB_USER", "PGUSER"), motDePasse),
+		Host:     net.JoinHostPort(lirePremiere("localhost", "DB_HOST", "PGHOST"), lirePremiere("5442", "DB_PORT", "PGPORT")),
+		Path:     lirePremiere("kolhome", "DB_NAME", "PGDATABASE"),
+		RawQuery: url.Values{"sslmode": {lirePremiere("disable", "DB_SSLMODE", "PGSSLMODE")}}.Encode(),
 	}
 	return u.String(), nil
 }

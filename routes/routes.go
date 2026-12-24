@@ -29,9 +29,13 @@ func Setup(cfg config.Config, db *pgxpool.Pool, s Services) (*gin.Engine, error)
 	}
 	r := gin.New()
 	r.Use(middleware.Journal, gin.Recovery())
-	// Aucun proxy n'est cru par défaut ; à régler avec l'hébergement.
+	// Aucun proxy n'est cru par défaut. Avec TRUST_PROXY=true, l'IP du visiteur vient
+	// de X-Real-IP, posé par le serveur du site qui relaie les requêtes.
 	if err := r.SetTrustedProxies(nil); err != nil {
 		return nil, err
+	}
+	if cfg.TrustProxy {
+		r.TrustedPlatform = "X-Real-IP"
 	}
 	if len(cfg.CORSOrigines) > 0 {
 		r.Use(cors.New(cors.Config{
@@ -45,7 +49,9 @@ func Setup(cfg config.Config, db *pgxpool.Pool, s Services) (*gin.Engine, error)
 		utils.Erreur(c, http.StatusNotFound, "introuvable", "Cette adresse n'existe pas.")
 	})
 
-	r.GET("/health", health.New(db).Verifier)
+	sante := health.New(db).Verifier
+	r.GET("/health", sante)
+	r.GET("/healthz", sante)
 	r.GET("/sitemap.xml", sitemap.New(cfg, db).Montrer)
 	photos := media.New(s.Stockage)
 	r.GET("/medias/*cle", photos.Montrer)

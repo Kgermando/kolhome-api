@@ -22,7 +22,7 @@ func Journal(c *gin.Context) {
 
 	statut := c.Writer.Status()
 	chemin := c.Request.URL.Path
-	if chemin == "/health" && statut == http.StatusOK {
+	if (chemin == "/health" || chemin == "/healthz") && statut == http.StatusOK {
 		return
 	}
 	champs := []any{
@@ -55,12 +55,12 @@ func Journal(c *gin.Context) {
 	slog.Log(c.Request.Context(), niveau, "requête", champs...)
 }
 
-// adresseVisiteur sert seulement au journal : derrière l'hébergeur, l'adresse réelle
-// est dans X-Forwarded-For. Elle n'est jamais utilisée pour décider d'un droit.
+// adresseVisiteur sert seulement au journal : X-Forwarded-For (Railway) si présent,
+// sinon l'IP vue par Gin (X-Real-IP du site quand TRUST_PROXY=true).
 func adresseVisiteur(c *gin.Context) string {
 	if transmis := c.GetHeader("X-Forwarded-For"); transmis != "" {
 		premiere, _, _ := strings.Cut(transmis, ",")
 		return strings.TrimSpace(premiere)
 	}
-	return c.RemoteIP()
+	return c.ClientIP()
 }

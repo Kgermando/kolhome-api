@@ -21,3 +21,14 @@ func lireListe(cle string) []string {
 	}
 	return valeurs
 }
+
+// lirePremiere renvoie la première variable non vide parmi cles, sinon defaut.
+// Sert aux noms de Railway (PGHOST…) acceptés en plus des noms DB_*.
+func lirePremiere(defaut string, cles ...string) string {
+	for _, cle := range cles {
+		if v := strings.TrimSpace(os.Getenv(cle)); v != "" {
+			return v
+		}
+	}
+	return defaut
+}
