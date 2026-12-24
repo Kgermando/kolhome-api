@@ -62,7 +62,7 @@ func Setup(cfg config.Config, db *pgxpool.Pool, s Services) (*gin.Engine, error)
 	if err != nil {
 		return nil, err
 	}
-	v1 := r.Group("/api/v1", memeOrigine, middleware.Langue)
+	v1 := r.Group("/api/v1", memeOrigine, middleware.Langue, middleware.Tracer(s.Journal))
 	v1.GET("/quartiers", quartier.New(db).Lister)
 
 	logements := logement.New(db, cfg.Demo)

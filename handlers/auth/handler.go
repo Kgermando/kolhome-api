@@ -27,6 +27,7 @@ const appareilMobile = "mobile"
 // repondre donne le jeton dans un cookie illisible par JavaScript. Seules les applications
 // mobiles le reçoivent dans la réponse.
 func (h *Handler) repondre(c *gin.Context, statut int, s service.Session, appareil string) {
+	middleware.DefinirUtilisateur(c, s.Utilisateur)
 	c.Header("Cache-Control", "no-store")
 	if appareil == appareilMobile {
 		c.JSON(statut, gin.H{"utilisateur": s.Utilisateur, "jeton": s.Jeton})

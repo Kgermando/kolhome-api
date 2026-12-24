@@ -44,6 +44,10 @@ func (h *Handler) Connecter(c *gin.Context) {
 }
 
 func (h *Handler) Deconnecter(c *gin.Context) {
+	// Le compte est lu avant de fermer la session, pour le journal.
+	if u, err := h.service.Reconnaitre(c.Request.Context(), middleware.Jeton(c)); err == nil && u != nil {
+		middleware.DefinirUtilisateur(c, *u)
+	}
 	if err := h.service.Deconnecter(c.Request.Context(), middleware.Jeton(c)); err != nil {
 		utils.ErreurInterne(c, err)
 		return

@@ -5,6 +5,7 @@ import (
 
 	"github.com/kgermando/kolhome-api/config"
 	depotannonce "github.com/kgermando/kolhome-api/repository/annonce"
+	depotjournal "github.com/kgermando/kolhome-api/repository/journal"
 	depotreglage "github.com/kgermando/kolhome-api/repository/reglage"
 	depotreservation "github.com/kgermando/kolhome-api/repository/reservation"
 	depotreversement "github.com/kgermando/kolhome-api/repository/reversement"
@@ -14,6 +15,7 @@ import (
 	"github.com/kgermando/kolhome-api/services/annonce"
 	"github.com/kgermando/kolhome-api/services/auth"
 	"github.com/kgermando/kolhome-api/services/google"
+	"github.com/kgermando/kolhome-api/services/journal"
 	"github.com/kgermando/kolhome-api/services/reglage"
 	"github.com/kgermando/kolhome-api/services/reservation"
 	"github.com/kgermando/kolhome-api/services/reversement"
@@ -33,6 +35,7 @@ type Services struct {
 	Tableaux        *depottableau.Repository
 	Google          *google.Verificateur
 	Stockage        stockage.Stockage
+	Journal         *journal.Service
 }
 
 func NouveauxServices(cfg config.Config, db *pgxpool.Pool, st stockage.Stockage) Services {
@@ -49,5 +52,6 @@ func NouveauxServices(cfg config.Config, db *pgxpool.Pool, st stockage.Stockage)
 		Tableaux:        depottableau.New(db),
 		Google:          google.New(cfg.GoogleClientID),
 		Stockage:        st,
+		Journal:         journal.New(depotjournal.New(db)),
 	}
 }

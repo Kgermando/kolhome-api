@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/kgermando/kolhome-api/middleware"
 	"github.com/kgermando/kolhome-api/models"
 	service "github.com/kgermando/kolhome-api/services/auth"
 	"github.com/kgermando/kolhome-api/utils"
@@ -38,6 +39,7 @@ func (h *Handler) Creer(c *gin.Context) {
 		utils.Refuser(c, err)
 		return
 	}
+	middleware.PreciserJournal(c, u.ID, string(corps.Role))
 	c.JSON(http.StatusCreated, gin.H{"utilisateur": u, "motDePasse": motDePasse})
 }
 
@@ -46,6 +48,6 @@ func (h *Handler) DevenirProprietaire(c *gin.Context) {
 }
 
 func (h *Handler) Reinitialiser(c *gin.Context) {
-	motDePasse, err := h.service.Reinitialiser(c.Request.Context(), utils.ID(c, "id"))
+	motDePasse, err := h.service.Reinitialiser(c.Request.Context(), middleware.UtilisateurDe(c), utils.ID(c, "id"))
 	utils.Repondre(c, gin.H{"motDePasse": motDePasse}, err)
 }

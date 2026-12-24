@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/kgermando/kolhome-api/handlers/annonce"
+	"github.com/kgermando/kolhome-api/handlers/journal"
 	"github.com/kgermando/kolhome-api/handlers/reglage"
 	"github.com/kgermando/kolhome-api/handlers/reservation"
 	"github.com/kgermando/kolhome-api/handlers/reversement"
@@ -15,7 +16,8 @@ import (
 )
 
 // admin déclare les routes de l'équipe KolHome. Le rôle « equipe » suit les séjours, les paiements et
-// les logements ; commissions, publication, versements, comptes, taux et réglages restent à l'admin.
+// les logements ; commissions, publication, versements, comptes (rôles, activation), journal, taux et
+// réglages restent à l'admin.
 func admin(v1 *gin.RouterGroup, s Services) {
 	g := v1.Group("/admin", middleware.Connecte(s.Auth), middleware.Role(models.RoleAdmin, models.RoleEquipe))
 	seulAdmin := g.Group("", middleware.Role(models.RoleAdmin))
@@ -49,6 +51,10 @@ func admin(v1 *gin.RouterGroup, s Services) {
 	seulAdmin.POST("/utilisateurs", u.Creer)
 	seulAdmin.POST("/utilisateurs/:id/proprietaire", u.DevenirProprietaire)
 	seulAdmin.POST("/utilisateurs/:id/mot-de-passe", u.Reinitialiser)
+	seulAdmin.GET("/comptes", u.Comptes)
+	seulAdmin.PUT("/utilisateurs/:id/role", u.ChangerRole)
+	seulAdmin.PUT("/utilisateurs/:id/actif", u.ChangerActif)
+	seulAdmin.GET("/journal", journal.New(s.Journal).Lister)
 
 	t := taux.New(s.Taux)
 	seulAdmin.GET("/taux", t.Historique)

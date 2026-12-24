@@ -42,11 +42,11 @@ func (s *Service) Lister(ctx context.Context, role, recherche string) ([]models.
 	return s.depot.Lister(ctx, role, recherche)
 }
 
-// CreerCompte crée un propriétaire ou un membre de l'équipe. Il renvoie un mot de passe provisoire,
-// montré une seule fois à l'admin.
+// CreerCompte crée un propriétaire, un membre de l'équipe ou un autre admin. Il renvoie un mot de passe
+// provisoire, montré une seule fois à l'admin.
 func (s *Service) CreerCompte(ctx context.Context, role models.Role, nom, telephone string) (models.Utilisateur, string, error) {
-	if role != models.RoleProprietaire && role != models.RoleEquipe {
-		return models.Utilisateur{}, "", models.Invalide("role_invalide", "Choisissez propriétaire ou équipe.")
+	if role != models.RoleProprietaire && role != models.RoleEquipe && role != models.RoleAdmin {
+		return models.Utilisateur{}, "", models.Invalide("role_invalide", "Choisissez propriétaire, équipe ou admin.")
 	}
 	nom, numero, err := identite(nom, telephone)
 	if err != nil {
@@ -64,17 +64,18 @@ func (s *Service) DevenirProprietaire(ctx context.Context, id uuid.UUID) error {
 	return s.depot.DevenirProprietaire(ctx, id)
 }
 
-// Reinitialiser aide un client ou un propriétaire qui a oublié son mot de passe.
-func (s *Service) Reinitialiser(ctx context.Context, id uuid.UUID) (string, error) {
+// Reinitialiser aide un compte, admin compris, qui a oublié son mot de passe. L'admin change
+// le sien lui-même, dans « Mon compte ».
+func (s *Service) Reinitialiser(ctx context.Context, auteur models.Utilisateur, id uuid.UUID) (string, error) {
+	if auteur.ID == id {
+		return "", errSoiMeme
+	}
 	u, err := s.depot.ParID(ctx, id)
 	if err != nil {
 		return "", err
 	}
 	if u == nil {
 		return "", errCompte
-	}
-	if u.Role == models.RoleAdmin {
-		return "", models.Conflit("compte_admin", "Un compte admin change son mot de passe lui-même.")
 	}
 	provisoire := motDePasseProvisoire()
 	if err := s.depot.ChangerMotDePasse(ctx, id, hacher(provisoire), nil); err != nil {
