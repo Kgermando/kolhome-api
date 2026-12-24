@@ -26,14 +26,19 @@ type Fichier struct {
 	Type   string
 }
 
-// Config : sans bucket B2, les fichiers vont dans Dossier.
+// Config : sans bucket B2, les fichiers vont dans Dossier, sauf en production
+// où l'envoi de photos est alors désactivé (voir Absent).
 type Config struct {
-	Dossier string
-	B2      B2Config
+	Dossier    string
+	B2         B2Config
+	Production bool
 }
 
 func New(c Config) (Stockage, error) {
 	if c.B2.Bucket == "" {
+		if c.Production {
+			return Absent{}, nil
+		}
 		return NewDisque(c.Dossier), nil
 	}
 	return NewB2(c.B2)

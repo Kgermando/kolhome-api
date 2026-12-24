@@ -27,7 +27,7 @@ func Setup(cfg config.Config, db *pgxpool.Pool, s Services) (*gin.Engine, error)
 		gin.SetMode(gin.ReleaseMode)
 	}
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery())
+	r.Use(middleware.Journal, gin.Recovery())
 	// Aucun proxy n'est cru par défaut ; à régler avec l'hébergement.
 	if err := r.SetTrustedProxies(nil); err != nil {
 		return nil, err

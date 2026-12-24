@@ -48,11 +48,15 @@ func demarrer() error {
 		return err
 	}
 
-	st, err := stockage.New(stockage.Config{Dossier: cfg.MediasDir, B2: cfg.B2})
+	st, err := stockage.New(stockage.Config{Dossier: cfg.MediasDir, B2: cfg.B2, Production: cfg.Production()})
 	if err != nil {
 		return err
 	}
-	slog.Info("stockage des photos", "lieu", st.Nom())
+	if _, absent := st.(stockage.Absent); absent {
+		slog.Warn("stockage des photos", "lieu", st.Nom(), "solution", "renseigner B2_ENDPOINT, B2_BUCKET, B2_KEY_ID et B2_APPLICATION_KEY")
+	} else {
+		slog.Info("stockage des photos", "lieu", st.Nom())
+	}
 
 	if cfg.Demo {
 		if err := demo.Preparer(ctx, db, st); err != nil {

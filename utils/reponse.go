@@ -8,9 +8,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// CleCodeErreur garde le code de l'erreur renvoyée, pour le journal des requêtes.
+const CleCodeErreur = "code_erreur"
+
 // Erreur renvoie une erreur JSON. Le code est stable : les applications
 // s'appuient dessus pour afficher leur propre message traduit.
 func Erreur(c *gin.Context, statut int, code, message string) {
+	c.Set(CleCodeErreur, code)
 	c.AbortWithStatusJSON(statut, gin.H{"erreur": gin.H{"code": code, "message": message}})
 }
 
